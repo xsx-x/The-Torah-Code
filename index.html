@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>צפונות התורה - AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="toolbar">
+        <button id="btn-search-1" onclick="openModal('modal-search-1')">חיפוש ראשוני</button>
+        <button id="btn-search-ai" onclick="openModal('modal-search-ai')" style="display: none; background-color: #4CAF50;">הוסף חיפוש AI 🤖</button>
+<button id="btn-search-manual" onclick="openModal('modal-search-manual')" style="display: none; background-color: #FF9800;">חיפוש משני ידני ✍️</button>        
+
+        <div class="zoom-controls">
+            <button onclick="zoomIn()">הגדל +</button>
+            <button onclick="zoomOut()">הקטן -</button>
+            <button onclick="window.print()">הדפס 🖨️</button>
+        </div>
+    </header>
+
+    <main id="main-display">
+        <div id="results-nav" style="display: none; text-align: center; margin-bottom: 10px;">
+            <button onclick="prevResult()">הקודם</button>
+            <span id="result-counter" style="font-weight: bold; margin: 0 15px;">תוצאה 1 מתוך X</span>
+            <button onclick="nextResult()">הבא</button>
+        </div>
+        
+        <div id="grid-container">
+            <p style="text-align: center; margin-top: 50px; color: gray;">לחץ על 'חיפוש ראשוני' כדי להתחיל</p>
+        </div>
+
+        <div id="words-legend" style="display: none; margin-top: 20px; padding: 15px; background: #fff; border: 1px solid #ddd; border-radius: 8px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+            <h3 style="margin-top: 0; color: #333;">רשימת המילים בטבלה (העבר עכבר או לחץ להדגשה)</h3>
+            <div id="legend-badges" style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;"></div>
+        </div>
+    </main>
+
+    <div id="modal-search-1" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('modal-search-1')">&times;</span>
+            <h2>חיפוש צפונות (מילות עוגן)</h2>
+            <input type="text" id="input-word" placeholder="הכנס מילה לחיפוש (ללא רווחים)">
+            
+            <div class="settings" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-top: 15px;">
+                <h4 style="margin-top: 0; margin-bottom: 10px;">⚙️ הגדרות חיפוש מתקדמות:</h4>
+                <label>כיוון סריקה: 
+                    <select id="search-direction" style="padding: 5px; width: 100%;">
+                        <option value="both">קדימה ואחורה (רגיל)</option>
+                        <option value="forward">קדימה בלבד</option>
+                        <option value="backward">אחורה בלבד</option>
+                    </select>
+                </label>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <label>דילוג מינימלי: <input type="number" id="min-skip" value="1"></label>
+                    <label>דילוג מקסימלי: <input type="number" id="max-skip" value="100"></label>
+                </div>
+            </div>
+            
+            <button class="action-btn" onclick="startBasicSearch()">התחל חיפוש עוגן</button>
+        </div>
+    </div>
+
+    <div id="modal-search-ai" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('modal-search-ai')">&times;</span>
+            <h2>חיפוש משני מתקדם (Gemini AI / ידני)</h2>
+            <input type="password" id="api-key" placeholder="הכנס מפתח API של Google Gemini">
+            <textarea id="ai-prompt" rows="3">מצא לי 10 מושגים, אישים או מקומות שקשורים למילה שמצאתי. החזר לי אותם כרשימה מופרדת בפסיקים.</textarea>
+            
+            <div class="settings" style="background: #e3f2fd; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                <h4 style="margin-top: 0; margin-bottom: 10px;">⚙️ הגדרות סריקת המילים בטבלה:</h4>
+                <div style="display: flex; gap: 10px;">
+                    <label>דילוג מינימלי: <input type="number" id="ai-min-skip" value="1" style="width: 100%;"></label>
+                    <label>דילוג מקסימלי: <input type="number" id="ai-max-skip" value="50" style="width: 100%;"></label>
+                </div>
+            </div>
+
+            <button class="action-btn" id="btn-fetch-ai" onclick="startAISearch()">1. נתח והצע מילים מ-Gemini 🧠</button>
+            
+            <div id="ai-words-selection" style="display: none; margin-top: 15px; border: 2px dashed #2196F3; padding: 10px; border-radius: 5px; height: 250px; overflow-y: auto;">
+                <h4 style="margin-top: 0; color: #2196F3;">בחר או הוסף מילים לחפש בריבוע:</h4>
+                <div id="checkboxes-container" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                </div>
+                
+                <div style="margin-top: 15px; display: flex; gap: 5px; border-top: 1px solid #ccc; padding-top: 10px;">
+                    <input type="text" id="new-word-input" placeholder="הוסף מילה אישית...">
+                    <button onclick="addManualWord()" style="padding: 5px 15px; cursor: pointer; background: #2196F3; color: white; border: none; border-radius: 4px;">הוסף</button>
+                </div>
+            </div>
+
+            <button class="action-btn" id="btn-run-ai" onclick="executeSelectedAIWords()" style="display: none; background-color: #4CAF50; margin-top: 10px; font-weight: bold;">2. חפש את המילים שברשימה 🔍</button>
+        </div>
+    </div>
+
+<!-- חלון קופץ: חיפוש משני ידני -->
+    <div id="modal-search-manual" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('modal-search-manual')">&times;</span>
+            <h2>חיפוש מילים נוספות (ידני)</h2>
+            <p style="font-size: 14px; color: #555;">הכנס מילים לחיפוש בתוך הטבלה, מופרדות בפסיקים.</p>
+            <textarea id="manual-words-input" rows="4" placeholder="לדוגמה: משה, אהרן, תורה, סיני"></textarea>
+            
+            <div class="settings" style="background: #fff3e0; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                <h4 style="margin-top: 0; margin-bottom: 10px;">⚙️ הגדרות סריקה:</h4>
+                <div style="display: flex; gap: 10px;">
+                    <label>דילוג מינימלי: <input type="number" id="manual-min-skip" value="1" style="width: 100%;"></label>
+                    <label>דילוג מקסימלי: <input type="number" id="manual-max-skip" value="50" style="width: 100%;"></label>
+                </div>
+            </div>
+
+            <button class="action-btn" onclick="executeManualSearch()" style="background-color: #FF9800; font-weight: bold; font-size: 16px;">חפש מילים בטבלה 🔍</button>
+        </div>
+    </div>
+
+    <script src="torah.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
